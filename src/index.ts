@@ -1,6 +1,52 @@
-import { SortEnum, type JsonArray, type ParsedReview, type Scraper } from "./types.js";
+import { SortEnum, type JsonArray, type ParsedReview, type PlaceProfile, type ScrapeResult, type Scraper } from "./types.js";
 import { validateParams, paginateReviews, resolvePlaceId } from "./utils.js";
+import { fetchPlaceProfile, parsePlaceProfile } from "./placeProfile.js";
 import { createClient } from "./client.js";
+
+export { fetchPlaceProfile, parsePlaceProfile };
+export type { PlaceProfile, ScrapeResult };
+
+/**
+ * Scrape both place profile metadata (avatar, rating, address, hours, etc.)
+ * and Google Maps reviews for a given place URL in a single run.
+ */
+export async function scrapeWithProfile(
+  {
+    url,
+    sort_type = "relevant",
+    pages = -1,
+    clean = false,
+    proxy: {
+      proxyUrl = undefined,
+      ignoreTls = false
+    } = {}
+  }: Scraper
+): Promise<ScrapeResult> {
+  try {
+    validateParams({ url, sort_type, pages, clean });
+
+    const sortValue = SortEnum[sort_type as keyof typeof SortEnum] as 1 | 2 | 3 | 4;
+
+    const client = createClient({ proxy: { url: proxyUrl, tls: ignoreTls } });
+
+    const placeId = await resolvePlaceId(url, client);
+    if (!placeId) {
+      throw new Error("Invalid URL");
+    }
+
+    const [profile, reviews] = await Promise.all([
+      fetchPlaceProfile({ placeId, client }),
+      paginateReviews({ placeId, sortOrder: sortValue, pages, clean, client }),
+    ]);
+
+    return {
+      profile,
+      reviews: reviews.length === 0 ? [] : reviews,
+    };
+  } catch (e) {
+    throw new Error(`Scraper Error: ${e instanceof Error ? e.message : e}`);
+  }
+}
 
 /**
  * Scrape Google Maps reviews for a given place URL.

@@ -1,7 +1,7 @@
 import { createHash, timingSafeEqual } from "node:crypto";
 import { createServer, type IncomingMessage, type Server, type ServerResponse } from "node:http";
-import { scraper } from "../index.js";
-import type { JsonArray, ParsedReview, Scraper } from "../types.js";
+import { scrapeWithProfile } from "../index.js";
+import type { JsonArray, ParsedReview, ScrapeResult, Scraper } from "../types.js";
 import { TtlCache } from "./cache.js";
 
 const MAX_BODY_BYTES = 16 * 1024;
@@ -30,8 +30,10 @@ export interface ApiConfig {
   proxyUrl?: string;
   /** Whether to ignore TLS errors on the proxy. */
   ignoreTls?: boolean;
-  /** Injectable scraper function for testing. */
+  /** Injectable scraper function for testing (reviews only; profile defaults to null). */
   scrape?: (options: Scraper) => Promise<ParsedReview[] | JsonArray>;
+  /** Injectable scraper function returning both place profile and reviews. */
+  scrapeWithProfile?: (options: Scraper) => Promise<ScrapeResult>;
 }
 
 interface ReviewRequestParams {
@@ -184,14 +186,18 @@ export function createApiServer(config: ApiConfig): Server {
   }
 
   const maxPages = config.maxPages ?? DEFAULT_MAX_PAGES;
-  const cache = new TtlCache<ParsedReview[] | JsonArray>(
+  const cache = new TtlCache<ScrapeResult>(
     config.cacheTtlMs ?? DEFAULT_CACHE_TTL_MS,
     config.cacheMaxEntries ?? DEFAULT_CACHE_MAX_ENTRIES,
   );
   const rateLimitMax = config.rateLimitMax ?? DEFAULT_RATE_LIMIT_MAX;
   const rateLimitWindowMs = config.rateLimitWindowMs ?? DEFAULT_RATE_LIMIT_WINDOW_MS;
   const allowedOrigins = new Set(config.allowedOrigins ?? []);
-  const scrapeFn = config.scrape ?? scraper;
+  const scrapeFn: (options: Scraper) => Promise<ScrapeResult> =
+    config.scrapeWithProfile ??
+    (config.scrape
+      ? async options => ({ profile: null, reviews: await config.scrape!(options) })
+      : scrapeWithProfile);
 
   let windowStart = Date.now();
   let windowCount = 0;
@@ -283,7 +289,13 @@ export function createApiServer(config: ApiConfig): Server {
         sendJson(
           res,
           200,
-          { success: true, cached: true, count: cached.length, data: cached },
+          {
+            success: true,
+            cached: true,
+            count: cached.reviews.length,
+            profile: cached.profile,
+            data: cached.reviews,
+          },
           { "X-Cache": "HIT" },
         );
         return;
@@ -291,7 +303,7 @@ export function createApiServer(config: ApiConfig): Server {
     }
 
     try {
-      const data = await scrapeFn({
+      const result = await scrapeFn({
         url: params.url,
         sort_type: params.sort_type,
         pages: params.pages,
@@ -300,11 +312,17 @@ export function createApiServer(config: ApiConfig): Server {
           ? { proxy: { proxyUrl: config.proxyUrl, ignoreTls: config.ignoreTls ?? false } }
           : {}),
       });
-      cache.set(cacheKey, data);
+      cache.set(cacheKey, result);
       sendJson(
         res,
         200,
-        { success: true, cached: false, count: data.length, data },
+        {
+          success: true,
+          cached: false,
+          count: result.reviews.length,
+          profile: result.profile,
+          data: result.reviews,
+        },
         { "X-Cache": "MISS" },
       );
     } catch (error) {

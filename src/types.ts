@@ -79,6 +79,41 @@ export interface PaginateReviewsParams {
     client: Impit;
 }
 
+export interface PlaceOpeningHoursEntry {
+    day: string;
+    hours: string[];
+}
+
+export interface PlaceProfile {
+    name: string | null;
+    avatar_url: string | null;
+    cover_photo_url: string | null;
+    description: string | null;
+    rating: number | null;
+    reviews_count: number | null;
+    categories: string[];
+    address: string | null;
+    neighborhood: string | null;
+    region: string | null;
+    country_code: string | null;
+    timezone: string | null;
+    coordinates: { lat: number; lng: number } | null;
+    website: string | null;
+    phone: string | null;
+    phone_international: string | null;
+    open_status: string | null;
+    opening_hours: PlaceOpeningHoursEntry[] | null;
+    place_id: string | null;
+    hex_id: string | null;
+    kgmid: string | null;
+    maps_url: string | null;
+}
+
+export interface ScrapeResult {
+    profile: PlaceProfile | null;
+    reviews: ParsedReview[] | JsonArray;
+}
+
 export interface Scraper {
     url: string;
     sort_type?: string;

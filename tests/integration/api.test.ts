@@ -102,6 +102,7 @@ describe("createApiServer", () => {
       success: true,
       cached: false,
       count: 1,
+      profile: null,
       data: [{ review_id: "r1" }],
     });
     expect(scrape).toHaveBeenCalledWith({
@@ -153,6 +154,69 @@ describe("createApiServer", () => {
     expect(afterClear.status).toBe(200);
     expect(afterClear.headers.get("x-cache")).toBe("MISS");
     expect(scrape).toHaveBeenCalledTimes(3);
+  });
+
+  it("returns place profile metadata alongside reviews on MISS and HIT", async () => {
+    const mockProfile = {
+      name: "Siswanto Aki",
+      avatar_url: "https://lh4.googleusercontent.com/avatar.jpg",
+      cover_photo_url: null,
+      description: "Layanan antar 24 jam",
+      rating: 5,
+      reviews_count: 4,
+      categories: ["Auto parts store"],
+      address: "Kanggotan No.21",
+      neighborhood: "Kanggotan, Pleret",
+      region: "Bantul Regency",
+      country_code: "ID",
+      timezone: "Asia/Jakarta",
+      coordinates: { lat: -7.86, lng: 110.39 },
+      website: "http://akimobiljogja.com/",
+      phone: "0882-2796-8449",
+      phone_international: "+62 882-2796-8449",
+      open_status: "Open 24 hours",
+      opening_hours: [{ day: "Saturday", hours: ["Open 24 hours"] }],
+      place_id: "ChIJ4Y6sGfVXei4RS0YAHFTMA-I",
+      hex_id: "0x2e7a57f519ac8ee1:0xe203cc541c00464b",
+      kgmid: "/g/11rzwv0y_t",
+      maps_url: "https://www.google.com/maps/place/Siswanto+Aki",
+    };
+    const scrapeWithProfile = vi.fn().mockResolvedValue({
+      profile: mockProfile,
+      reviews: [{ review_id: "r1" }],
+    });
+    const base = await listen(createApiServer({ apiKey: SECRET, scrapeWithProfile }));
+
+    const first = await fetch(`${base}/api/v1/reviews`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json", "X-API-Key": SECRET },
+      body: JSON.stringify({ url: "https://share.google/xyz" }),
+    });
+    expect(first.status).toBe(200);
+    expect(first.headers.get("x-cache")).toBe("MISS");
+    expect(await first.json()).toEqual({
+      success: true,
+      cached: false,
+      count: 1,
+      profile: mockProfile,
+      data: [{ review_id: "r1" }],
+    });
+
+    const second = await fetch(`${base}/api/v1/reviews`, {
+      method: "POST",
+      headers: { "Content-Type": "application/json", "X-API-Key": SECRET },
+      body: JSON.stringify({ url: "https://share.google/xyz" }),
+    });
+    expect(second.status).toBe(200);
+    expect(second.headers.get("x-cache")).toBe("HIT");
+    expect(await second.json()).toEqual({
+      success: true,
+      cached: true,
+      count: 1,
+      profile: mockProfile,
+      data: [{ review_id: "r1" }],
+    });
+    expect(scrapeWithProfile).toHaveBeenCalledTimes(1);
   });
 
   it("validates request methods, body, and parameters", async () => {
