@@ -28,6 +28,7 @@
     "test:integration": "vitest run tests/integration",
     "test:live": "vitest run tests/live",
     "test:coverage": "vitest run tests/unit tests/integration --coverage",
+    "start:api": "node --env-file-if-exists=.env scripts/start-api.mjs",
     "prepublishOnly": "npm run build"
   },
   "dependencies": {

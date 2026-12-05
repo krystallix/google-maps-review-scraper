@@ -86,14 +86,16 @@ export interface FakeResponse {
   ok: boolean;
   status: number;
   statusText: string;
+  url: string;
   text: () => Promise<string>;
 }
 
-export function textResponse(body: string, ok = true): FakeResponse {
+export function textResponse(body: string, ok = true, url = ""): FakeResponse {
   return {
     ok,
     status: ok ? 200 : 500,
     statusText: ok ? "OK" : "Internal Server Error",
+    url,
     text: async () => body,
   };
 }

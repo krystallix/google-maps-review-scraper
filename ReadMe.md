@@ -52,7 +52,7 @@ const reviews = await scraper({
 
 All arguments are passed as a single object:
 
-`url` - `string` (required): A google maps place URL as explained [here](https://github.com/YasogaN/google-maps-review-scraper/blob/main/docs/urls/place.md)
+`url` - `string` (required): A google maps place URL (as explained [here](https://github.com/YasogaN/google-maps-review-scraper/blob/main/docs/urls/place.md)) or a Google short link (`share.google`, `maps.app.goo.gl`, `goo.gl`).
 
 `sort_type` - `string`: Sort order (`"relevant"`, `"newest"`, `"highest_rating"`, `"lowest_rating"`). Defaults to `"relevant"`.
 
@@ -67,6 +67,20 @@ All arguments are passed as a single object:
 ### Returns
 
 `reviews` - `Promise<ParsedReview[] | JsonArray>`: A promise that resolves to an array of reviews in these [formats](https://github.com/YasogaN/google-maps-review-scraper/blob/main/docs/outputs/output.md) depending on the value of `clean`, or an empty array `[]` if no reviews exist.
+
+---
+
+## Private API Server
+
+This repository also includes a private, API-key-protected HTTP API server with built-in LRU/TTL caching and rate limiting, designed for self-hosting on a VPS (e.g. Oracle Cloud) while keeping your frontend on Vercel.
+
+```bash
+cp .env.example .env   # set API_KEY
+pnpm run build
+pnpm run start:api
+```
+
+See [docs/api.md](./docs/api.md) for full endpoint documentation, environment variables, Vercel integration example, and Oracle Cloud VPS deployment instructions.
 
 ---
 

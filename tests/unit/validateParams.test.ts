@@ -35,6 +35,16 @@ describe("validateParams", () => {
     }
   });
 
+  it("accepts Google short-link hosts", () => {
+    for (const url of [
+      "https://share.google/nlSUTFRzJJtcyl7Za",
+      "https://maps.app.goo.gl/abc123",
+      "https://goo.gl/maps/abc123",
+    ]) {
+      expect(() => validateParams({ ...VALID_PARAMS, url })).not.toThrow();
+    }
+  });
+
   it("rejects non-google hosts with a host-specific error", () => {
     for (const url of [
       "https://example.com",

@@ -1,5 +1,5 @@
 import { SortEnum, type JsonArray, type ParsedReview, type Scraper } from "./types.js";
-import { validateParams, paginateReviews } from "./utils.js";
+import { validateParams, paginateReviews, resolvePlaceId } from "./utils.js";
 import { createClient } from "./client.js";
 
 /**
@@ -33,13 +33,12 @@ export async function scraper(
 
     const sortValue = SortEnum[sort_type as keyof typeof SortEnum] as 1 | 2 | 3 | 4;
 
-    const m = [...url.matchAll(/!1s([a-zA-Z0-9_:]+)!/g)];
-    if (!m[0]?.[1]) {
+    const client = createClient({ proxy: { url: proxyUrl, tls: ignoreTls } });
+
+    const placeId = await resolvePlaceId(url, client);
+    if (!placeId) {
       throw new Error("Invalid URL");
     }
-    const placeId = m[1]?.[1] ? m[1][1] : m[0][1];
-
-    const client = createClient({ proxy: { url: proxyUrl, tls: ignoreTls } });
 
     const reviews = await paginateReviews({ placeId, sortOrder: sortValue, pages, clean, client });
 
