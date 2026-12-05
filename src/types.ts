@@ -10,9 +10,24 @@ export enum SortEnum {
 
 export interface ParsedReview {
     review_id: string;
-    time: { published: unknown | null; last_edited: unknown | null };
-    author: { name: string; profile_url: string; url: string; id: string };
-    review: { rating: number; text: string | null; language: string | null };
+    time: { published: unknown | null; relative: string | null; last_edited: unknown | null };
+    author: {
+        name: string;
+        avatar_url: string;
+        profile_url: string;
+        url: string;
+        id: string;
+        reviews_count: number | null;
+        photos_count: number | null;
+        is_local_guide: boolean;
+    };
+    review: {
+        rating: number;
+        text: string | null;
+        language: string | null;
+        likes: number;
+        url: string | null;
+    };
     images: Array<{
         id: string;
         url: string;

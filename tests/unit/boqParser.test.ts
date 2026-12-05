@@ -18,14 +18,18 @@ describe("boqParser", () => {
 
     expect(parsed).toBeDefined();
     expect(parsed!.review_id).toBe("review-1");
-    expect(parsed!.time).toEqual({ published: 1700000000000, last_edited: null });
+    expect(parsed!.time).toEqual({ published: 1700000000000, relative: "2 days ago", last_edited: null });
     expect(parsed!.author).toEqual({
       name: "Test User",
+      avatar_url: "pic",
       profile_url: "pic",
       url: "https://www.google.com/maps/contrib/123456789/reviews",
       id: "123456789",
+      reviews_count: 10,
+      photos_count: 2,
+      is_local_guide: false,
     });
-    expect(parsed!.review).toEqual({ rating: 5, text: "Full review text", language: "en" });
+    expect(parsed!.review).toEqual({ rating: 5, text: "Full review text", language: "en", likes: 0, url: null });
     expect(parsed!.source).toBe("Google Local Search Panel");
     expect(parsed!.response).toEqual({
       text: "Thanks for visiting",
@@ -71,9 +75,13 @@ describe("boqParser", () => {
     const [parsed] = boqParser([makeReview({ 3: null })]);
     expect(parsed!.author).toEqual({
       name: "A Google User",
+      avatar_url: "",
       profile_url: "",
       url: "",
       id: "Unknown",
+      reviews_count: null,
+      photos_count: null,
+      is_local_guide: false,
     });
   });
 
@@ -81,10 +89,42 @@ describe("boqParser", () => {
     const [parsed] = boqParser([makeReview({ 3: ["Anon", "pic", "https://example.com/x"] })]);
     expect(parsed!.author).toEqual({
       name: "Anon",
+      avatar_url: "pic",
       profile_url: "pic",
       url: "https://example.com/x",
       id: "Unknown",
+      reviews_count: null,
+      photos_count: null,
+      is_local_guide: false,
     });
+  });
+
+  it("parses reviewer stats, local guide flag, likes, and review url", () => {
+    const raw = makeReview({
+      3: [
+        "Dwi Setiawan",
+        "https://lh3.googleusercontent.com/avatar.jpg",
+        "https://www.google.com/maps/contrib/103862264387123417625/reviews?hl=id-ID",
+        71,
+        70,
+        [null, 1],
+      ],
+      6: "https://www.google.com/maps/reviews/data=!1sabc",
+      10: 4,
+    });
+    const [parsed] = boqParser([raw]);
+    expect(parsed!.author).toEqual({
+      name: "Dwi Setiawan",
+      avatar_url: "https://lh3.googleusercontent.com/avatar.jpg",
+      profile_url: "https://lh3.googleusercontent.com/avatar.jpg",
+      url: "https://www.google.com/maps/contrib/103862264387123417625/reviews?hl=id-ID",
+      id: "103862264387123417625",
+      reviews_count: 71,
+      photos_count: 70,
+      is_local_guide: true,
+    });
+    expect(parsed!.review.likes).toBe(4);
+    expect(parsed!.review.url).toBe("https://www.google.com/maps/reviews/data=!1sabc");
   });
 
   it("returns null response when there is no owner reply", () => {

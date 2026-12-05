@@ -143,14 +143,24 @@ curl -X POST http://127.0.0.1:3000/api/v1/reviews \
   "data": [
     {
       "review_id": "ChdDSUhNMG9nS0VJQ0FnSUQyc2FQSjVBRRAB",
-      "time": { "published": "1652812431408", "last_edited": null },
+      "time": { "published": "1652812431408", "relative": "4 tahun lalu", "last_edited": null },
       "author": {
         "name": "Reviewer Name",
-        "profile_url": "https://...",
+        "avatar_url": "https://lh3.googleusercontent.com/...",
+        "profile_url": "https://lh3.googleusercontent.com/...",
         "url": "https://www.google.com/maps/contrib/.../reviews",
-        "id": "101214340312329114321"
+        "id": "101214340312329114321",
+        "reviews_count": 71,
+        "photos_count": 70,
+        "is_local_guide": true
       },
-      "review": { "rating": 5, "text": "Great service!", "language": null },
+      "review": {
+        "rating": 5,
+        "text": "Great service!",
+        "language": "id",
+        "likes": 0,
+        "url": "https://www.google.com/maps/reviews/data=..."
+      },
       "images": null,
       "source": "Google Local Search Panel",
       "response": null

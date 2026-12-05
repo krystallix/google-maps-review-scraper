@@ -66,12 +66,18 @@ function _parseReview(review: unknown): ParsedReview | null {
     const rating = numberOrZero(review[1]);
 
     const timeArr = review[2];
+    const relativeTime = Array.isArray(timeArr) ? stringOrNull(timeArr[0]) : null;
     const published = Array.isArray(timeArr) ? (timeArr[2] ?? null) : null;
 
     const authorArr = review[3];
     const authorName = stringOrDefault(Array.isArray(authorArr) ? authorArr[0] : null, "A Google User");
     const authorProfileUrl = stringOrEmpty(Array.isArray(authorArr) ? authorArr[1] : null);
     const authorUrl = stringOrEmpty(Array.isArray(authorArr) ? authorArr[2] : null);
+    const authorReviewsCount =
+        Array.isArray(authorArr) && typeof authorArr[3] === "number" ? authorArr[3] : null;
+    const authorPhotosCount =
+        Array.isArray(authorArr) && typeof authorArr[4] === "number" ? authorArr[4] : null;
+    const authorIsLocalGuide = getPath(authorArr, [5, 1]) === 1;
     let authorId = "Unknown";
     const match = authorUrl.match(/\/contrib\/(\d+)/);
     if (match?.[1]) authorId = match[1];
@@ -84,6 +90,11 @@ function _parseReview(review: unknown): ParsedReview | null {
 
     const googleIdx = _lastIndex(review, el => Array.isArray(el) && el[0] === "Google");
     if (googleIdx === -1) return null;
+
+    const reviewUrl =
+        review
+            .slice(6, googleIdx)
+            .find((el): el is string => typeof el === "string" && el.includes("/maps/reviews/")) ?? null;
 
     const qaIdx = _lastIndex(
         review.slice(6, googleIdx),
@@ -110,18 +121,29 @@ function _parseReview(review: unknown): ParsedReview | null {
         }
     }
 
+    const likes =
+        qaOffset !== -1 && typeof review[qaOffset - 1] === "number"
+            ? (review[qaOffset - 1] as number)
+            : typeof review[29] === "number"
+              ? review[29]
+              : 0;
+
     const images = _findImages(review, googleIdx);
 
     return {
         review_id: reviewId,
-        time: { published, last_edited: null },
+        time: { published, relative: relativeTime, last_edited: null },
         author: {
             name: authorName,
+            avatar_url: authorProfileUrl,
             profile_url: authorProfileUrl,
             url: authorUrl,
             id: authorId,
+            reviews_count: authorReviewsCount,
+            photos_count: authorPhotosCount,
+            is_local_guide: authorIsLocalGuide,
         },
-        review: { rating, text: fullText ?? shortText, language },
+        review: { rating, text: fullText ?? shortText, language, likes, url: reviewUrl },
         images,
         source: "Google Local Search Panel",
         response: responseText
